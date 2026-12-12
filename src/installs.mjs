@@ -48,10 +48,6 @@ export function defaultStateDir(env = process.env, home = os.homedir()) {
   return env.OPENCLAW_STATE_DIR ? path.resolve(env.OPENCLAW_STATE_DIR) : path.join(home, ".openclaw");
 }
 
-/**
- * Impeccable copies OpenClaw can serve for a workspace, highest precedence
- * first (OpenClaw's skill loading order), ending with this plugin's copy.
- */
 export function discoverInstalls({ workspaceDir, home = os.homedir(), env = process.env } = {}) {
   const stateDir = defaultStateDir(env, home);
   const isDefaultState = stateDir === path.join(home, ".openclaw");
@@ -76,7 +72,7 @@ export function selectInstall(installs, { install = "auto", trustProjectInstalls
   const served = installs[0];
   if (install === "bundled") return { served, engineInstall: BUNDLED_INSTALL, reason: "install=bundled" };
   if (mayRunLauncher(served, { trustProjectInstalls })) {
-    return { served, engineInstall: served, reason: served === BUNDLED_INSTALL ? "plugin copy is served" : `${served.scope} install is served` };
+    return { served, engineInstall: served, reason: `selected ${served.scope} launcher` };
   }
   return {
     served,
@@ -90,7 +86,7 @@ export function selectInstall(installs, { install = "auto", trustProjectInstalls
 export function describeSkew({ served, engineInstall }) {
   if (!served || !engineInstall || served === engineInstall) return undefined;
   if (served.enginePin && engineInstall.enginePin && served.enginePin !== engineInstall.enginePin) {
-    return `the served skill (${served.scope}, Impeccable ${served.skillVersion ?? "?"}) pins engine ${served.enginePin}, but the gate and tools run engine ${engineInstall.enginePin} from the ${engineInstall.scope} copy`;
+    return `the ${served.scope} skill (Impeccable ${served.skillVersion ?? "?"}) pins engine ${served.enginePin}. The ${engineInstall.scope} launcher pins engine ${engineInstall.enginePin}`;
   }
   return undefined;
 }
@@ -108,18 +104,43 @@ export function createInstallResolver({ config, env = process.env, home = os.hom
   };
 }
 
-export function createEngineSelector({ config, probe, resolveFor = createInstallResolver({ config }) }) {
-  return async function engineFor(workspaceDir, { force = false } = {}) {
-    const selection = resolveFor(workspaceDir);
-    let install = selection.engineInstall;
-    let engine = await probe({ install, force });
-    if (!engine.ok && install !== BUNDLED_INSTALL) {
-      const fallback = await probe({ install: BUNDLED_INSTALL, force });
-      if (fallback.ok) {
-        install = BUNDLED_INSTALL;
-        engine = fallback;
-      }
+async function probeSelection(selection, probe, force) {
+  let install = selection.engineInstall;
+  let engine = await probe({ install, force });
+  if (!engine.ok && install !== BUNDLED_INSTALL) {
+    const fallback = await probe({ install: BUNDLED_INSTALL, force });
+    if (fallback.ok) {
+      install = BUNDLED_INSTALL;
+      engine = fallback;
     }
-    return { ok: engine.ok, version: engine.version, install, selection };
+  }
+  return { ok: engine.ok, version: engine.version, install, selection };
+}
+
+export function createEngineSelector({ config, probe, resolveFor = createInstallResolver({ config }) }) {
+  return (workspaceDir, { force = false } = {}) => probeSelection(resolveFor(workspaceDir), probe, force);
+}
+
+export async function inspectInstalls(installs, config, probe) {
+  const selection = selectInstall(installs, config);
+  const engines = new Map();
+  for (const install of installs) {
+    if (config.install === "bundled" && install !== BUNDLED_INSTALL) continue;
+    if (mayRunLauncher(install, config)) engines.set(install, await probe({ install, force: true }));
+  }
+  const active = await probeSelection(selection, ({ install }) => engines.get(install) ?? { ok: false });
+  return {
+    served: selection.served.skillDir,
+    engineFrom: active.install.skillDir,
+    engineReady: active.ok,
+    engineVersion: active.version,
+    reason: active.install === selection.engineInstall ? selection.reason : "selected launcher unavailable, using the plugin engine",
+    skew: describeSkew({ served: selection.served, engineInstall: active.install }),
+    installs: installs.map((install) => ({
+      ...install,
+      engineReady: engines.get(install)?.ok ?? false,
+      engineVersion: engines.get(install)?.version,
+      probed: engines.has(install),
+    })),
   };
 }

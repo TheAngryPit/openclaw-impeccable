@@ -32,7 +32,7 @@ export function installNote(engine) {
   const served = engine.selection?.served;
   const parts = [];
   if (served && served.scope !== "plugin") {
-    parts.push(`Impeccable ${served.skillVersion ?? "?"} is served from the ${served.scope} install at ${served.skillDir}; its launcher is ${served.skillDir}/scripts/impeccable.`);
+    parts.push(`Found a ${served.scope} install of Impeccable ${served.skillVersion ?? "?"}. This call uses the ${engine.install.scope} launcher.`);
   }
   const skew = describeSkew({ served, engineInstall: engine.install });
   if (skew) parts.push(`Version skew: ${skew}. Run \`openclaw impeccable status\` for details.`);
@@ -63,7 +63,7 @@ export function createTools({ config, engineFor, run = runEngine }) {
         available: { type: "boolean" },
         engineVersion: { type: "string" },
         exitCode: { type: ["integer", "null"] },
-        servedFrom: { type: "string" },
+        servedFrom: { type: "string", description: "First local skill candidate. The Gateway catalog determines the active skill." },
         engineFrom: { type: "string" },
       },
     },

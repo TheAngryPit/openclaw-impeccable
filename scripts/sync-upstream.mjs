@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { adaptReference, adaptSkill, rolePreamble } from "./openclaw-text.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, "..");
@@ -43,19 +44,6 @@ const IMPECCABLE_SUB_COMMANDS = [
   "overdrive", "polish", "quieter", "shape", "typeset",
 ];
 const PER_PROJECT_SCRIPT_ARTIFACTS = new Set(["config.json"]);
-
-const DEGRADED_PREAMBLE = `<!-- Generated from skill/agents/ at build time. Do not edit; edit the agent definition. -->
-This harness has no subagent capability, so you are running this role inline. Step fully out of the work you just finished, adopt only this file's instructions for the pass, and disclose the substitution in one line of your closing message to the user, outside the output contract. Where the text below addresses a parent agent, you are both parties: produce the full output contract first, then act on it yourself.`;
-
-const OPENCLAW_ADAPTER = `## OpenClaw
-
-This skill ships in the \`impeccable\` OpenClaw plugin. \`{baseDir}\` is this skill's directory: it resolves the launcher (\`{baseDir}/scripts/impeccable\`) and every reference path.
-
-- **Setup step 1:** call the \`impeccable_context\` tool (pass \`target\` for a named file or route). It runs the same \`impeccable context\` verb on the same engine without a shell approval. If the tool is unavailable, run \`{baseDir}/scripts/impeccable context\` with \`exec\` as written above.
-- **Detector:** call \`impeccable_detect\` for anti-pattern scans of files, directories or URLs instead of shelling out to \`npx impeccable detect\`.
-- **Design gate:** unless the project ran \`/impeccable hooks off\`, findings for UI files you edit are appended to the \`write\`, \`edit\` or \`apply_patch\` result, and a final deep pass can ask for one more revision before you finish. Triage them as the findings' own instructions say; see [reference/hooks.md](reference/hooks.md) for the suppression ladder.
-- **Sub-agents:** where a playbook delegates a role (finish review, motion review, documenter, asset producer, manual-edit applier), use \`sessions_spawn\` when it is available and pass the role's file from [reference/degraded/](reference/degraded/) as the brief; otherwise run that file inline.
-- **Engine missing:** if a verb reports that engine setup needs network access, tell the user to run \`openclaw impeccable engine install\` once on the Gateway host, then follow the Launcher unavailable path above for this turn.`;
 
 export function parseFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -196,13 +184,13 @@ export function build(upstreamRoot, target = outDir) {
     `version: ${yamlScalar(packageJson.version)}`,
     "---",
   ].join("\n");
-  const skillBody = renderMarkdown(body).trimEnd();
-  writeFile(path.join(target, "SKILL.md"), `${head}\n\n${skillBody}\n\n${OPENCLAW_ADAPTER}\n`);
+  const skillBody = adaptSkill(renderMarkdown(body).trimEnd());
+  writeFile(path.join(target, "SKILL.md"), `${head}\n\n${skillBody}\n`);
 
   let refs = 0;
   for (const file of fs.readdirSync(path.join(skillSrc, "reference")).filter((f) => f.endsWith(".md")).sort()) {
     const content = fs.readFileSync(path.join(skillSrc, "reference", file), "utf8");
-    writeFile(path.join(target, "reference", file), renderMarkdown(content));
+    writeFile(path.join(target, "reference", file), adaptReference(file, renderMarkdown(content)));
     refs++;
   }
 
@@ -212,7 +200,7 @@ export function build(upstreamRoot, target = outDir) {
     const { frontmatter: fm, body: agentBody } = parseFrontmatter(fs.readFileSync(path.join(agentsDir, file), "utf8"));
     const role = String(fm.name ?? path.basename(file, ".md")).replace(/^impeccable-/, "");
     const rendered = renderMarkdown(agentBody, { referencePath: ".." }).replace(/^\s+/, "");
-    writeFile(path.join(target, "reference", "degraded", `${role}.md`), `${DEGRADED_PREAMBLE}\n\n${rendered}`);
+    writeFile(path.join(target, "reference", "degraded", `${role}.md`), `${rolePreamble}\n\n${rendered}`);
     degraded++;
   }
 

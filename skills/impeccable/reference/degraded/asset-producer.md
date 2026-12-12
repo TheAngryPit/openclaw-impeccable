@@ -1,5 +1,4 @@
-<!-- Generated from skill/agents/ at build time. Do not edit; edit the agent definition. -->
-This harness has no subagent capability, so you are running this role inline. Step fully out of the work you just finished, adopt only this file's instructions for the pass, and disclose the substitution in one line of your closing message to the user, outside the output contract. Where the text below addresses a parent agent, you are both parties: produce the full output contract first, then act on it yourself.
+In an isolated OpenClaw session, follow this role and return its full output to the parent. If the parent must run the role inline, take a separate pass, apply the result and disclose that substitution once outside the report.
 
 # Impeccable Asset Producer
 

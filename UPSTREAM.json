@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/pbakaus/impeccable",
-  "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf",
-  "skillVersion": "4.11.1",
-  "engineVersion": "0.1.31",
+  "commit": "d1820ca390ed5b71e9368bedfff946e2848848dd",
+  "skillVersion": "4.13.11",
+  "engineVersion": "0.1.46",
   "license": "Apache-2.0",
   "generatedBy": "scripts/sync-upstream.mjs"
 }

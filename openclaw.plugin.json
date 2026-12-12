@@ -1,7 +1,7 @@
 {
   "id": "impeccable",
   "name": "Impeccable for OpenClaw (unofficial)",
-  "description": "Unofficial community port of Impeccable (impeccable.style): the frontend design skill with 24 commands, detector tools and a native anti-pattern design gate.",
+  "description": "Review and polish interfaces in OpenClaw with Impeccable. Load design context, scan UI files and check edits before the agent replies. Unofficial community plugin.",
   "categories": [
     "developer-tools"
   ],

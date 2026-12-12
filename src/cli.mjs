@@ -3,10 +3,9 @@ import { engineEnv, runEngine } from "./engine.mjs";
 import {
   BUNDLED_INSTALL,
   createEngineSelector,
-  describeSkew,
   discoverInstalls,
   discoverOtherHarnessInstalls,
-  mayRunLauncher,
+  inspectInstalls,
   selectInstall,
 } from "./installs.mjs";
 
@@ -15,67 +14,50 @@ export function registerImpeccableCli(program, { config, probe, run = runEngine,
     .command("impeccable")
     .description("Impeccable design skill: engine setup, project hook switch, detector");
 
-  const selectionFor = (project) => {
-    const installs = discoverInstalls({ workspaceDir: path.resolve(project) });
-    return { installs, selection: selectInstall(installs, config) };
-  };
+  const installsFor = (project) => discoverInstalls({ workspaceDir: path.resolve(project) });
+  const resolveFor = (project) => selectInstall(installsFor(project), config);
   const envFor = (install) => engineEnv({ engineBin: config.engineBin, install });
-  const engineFor = createEngineSelector({ config, probe, resolveFor: (project) => selectionFor(project).selection });
+  const engineFor = createEngineSelector({ config, probe, resolveFor });
 
   root
     .command("status")
-    .description("Show which Impeccable copy OpenClaw serves, which engine the plugin runs, and other harness installs")
+    .description("List local skill candidates and check the engine used by the plugin")
     .option("--project <dir>", "Workspace to resolve project-level installs for", process.cwd())
     .option("--json", "Print JSON")
     .action(async (opts) => {
-      const { installs, selection } = selectionFor(opts.project);
-      const rows = [];
-      for (const install of installs) {
-        const mayRun = mayRunLauncher(install, config);
-        const engine = mayRun ? await probe({ install, force: true }) : { ok: false };
-        rows.push({ ...install, engineReady: engine.ok, engineVersion: engine.version, probed: Boolean(mayRun) });
-      }
       const others = discoverOtherHarnessInstalls();
-      const skew = describeSkew(selection);
       const status = {
         project: path.resolve(opts.project),
-        served: selection.served.skillDir,
-        engineFrom: selection.engineInstall.skillDir,
-        reason: selection.reason,
-        skew,
-        installs: rows,
+        ...await inspectInstalls(installsFor(opts.project), config, probe),
         otherHarnesses: others,
         gate: config.gate,
         mode: config.install,
         trustProjectInstalls: config.trustProjectInstalls,
       };
-      if (opts.json) return print(JSON.stringify(status, null, 2));
+      if (opts.json) {
+        process.stdout.write(JSON.stringify(status, null, 2) + "\n");
+        return;
+      }
 
       print(`project   ${status.project}`);
-      print("OpenClaw-visible Impeccable copies (highest precedence first):");
-      for (const r of rows) {
-        const marks = [r === rows[0] && "served", r.skillDir === selection.engineInstall.skillDir && "engine"].filter(Boolean);
+      print("Local Impeccable candidates in expected load order. Check the Gateway catalog for the active skill.");
+      for (const r of status.installs) {
+        const marks = [r.skillDir === status.served && "first", r.skillDir === status.engineFrom && "engine"].filter(Boolean);
         print(
           `  ${marks.length ? `[${marks.join("+")}]`.padEnd(16) : "".padEnd(16)}${r.scope.padEnd(9)} ` +
             `skill ${String(r.skillVersion ?? "?").padEnd(8)} engine pin ${String(r.enginePin ?? "?").padEnd(7)} ` +
-            `${r.engineReady ? `ready (${r.engineVersion})` : r.probed ? "not installed" : "not probed (project launcher)"}  ${r.skillDir}`,
+            `${r.engineReady ? `ready (${r.engineVersion})` : r.probed ? "unavailable" : "not probed"}  ${r.skillDir}`,
         );
       }
-      print(`engine    ${selection.reason}`);
-      if (skew) print(`warning   ${skew}`);
-      if (rows[0].scope !== "plugin") {
-        print(
-          `note      the ${rows[0].scope} copy outranks this plugin's skill in OpenClaw, so the model reads that copy's text, which has no OpenClaw section. ` +
-            "The gate and the impeccable_* tools still work. To serve the plugin's copy instead, remove that install; `install: bundled` only pins the engine.",
-        );
-      }
+      print(`engine    ${status.reason}`);
+      if (status.skew) print(`warning   ${status.skew}`);
       if (others.length) {
         print("Other harness installs (not loaded by OpenClaw; they share ~/.impeccable and project files):");
         for (const o of others) print(`  ${o.scope.padEnd(20)} skill ${o.skillVersion ?? "?"}  engine pin ${o.enginePin ?? "?"}`);
       }
       print(`gate      per-edit ${config.gate.perEdit ? "on" : "off"} · on-finish ${config.gate.onFinish ? "on" : "off"} · max revisions ${config.gate.maxRevisions}`);
       print("          on by default in every project; `/impeccable hooks off` turns it off for one project (.impeccable/config.json, shared with every harness)");
-      if (!rows.find((r) => r.skillDir === selection.engineInstall.skillDir)?.engineReady) {
+      if (!status.engineReady) {
         print("          engine missing: run `openclaw impeccable engine install`");
       }
     });
@@ -87,7 +69,7 @@ export function registerImpeccableCli(program, { config, probe, run = runEngine,
     .option("--project <dir>", "Install the engine pinned by the copy the plugin runs for this workspace", process.cwd())
     .option("--bundled", "Install the engine pinned by this plugin's own copy")
     .action(async (opts) => {
-      const install = opts.bundled ? BUNDLED_INSTALL : selectionFor(opts.project).selection.engineInstall;
+      const install = opts.bundled ? BUNDLED_INSTALL : resolveFor(opts.project).engineInstall;
       print(`installing engine ${install.enginePin ?? ""} for the ${install.scope} copy (${install.skillDir})`);
       const r = await run(["engine-probe"], { launcher: install.launcher, cwd: install.skillDir, env: envFor(install), timeoutMs: 300_000 });
       probe.invalidate?.();

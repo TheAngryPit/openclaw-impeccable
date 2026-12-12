@@ -1,7 +1,7 @@
 {
   "name": "@theangrypit/openclaw-impeccable",
-  "version": "4.11.3",
-  "description": "Unofficial community OpenClaw plugin for Impeccable: the frontend design skill (24 commands), detector tools and a native design gate",
+  "version": "4.13.11",
+  "description": "Review and polish interfaces in OpenClaw with Impeccable. Load design context, scan UI files and check edits before the agent replies. Unofficial community plugin.",
   "license": "Apache-2.0",
   "author": "Vitor Cepeda Lopes (TheAngryPit)",
   "homepage": "https://github.com/TheAngryPit/openclaw-impeccable#readme",

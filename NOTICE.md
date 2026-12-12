@@ -7,14 +7,13 @@
 the Apache License 2.0. Copyright 2025 Paul Bakaus. The exact upstream commit is
 recorded in `UPSTREAM.json`.
 
-Modifications made by this package, as required by Apache-2.0 §4(b):
-`scripts/sync-upstream.mjs` renders upstream's `skill/` sources for an OpenClaw
-target. It substitutes the provider placeholders (`{{scripts_path}}` →
-`{baseDir}/scripts`, the ask-tool sentence, the command prefix), removes other
-harnesses' conditional blocks and rule markers, generates
-`reference/degraded/*.md` from upstream's agent definitions, and appends an
-"OpenClaw" section to `SKILL.md`. The scripts in `skills/impeccable/scripts/`
-are copied unmodified.
+Modifications under Apache-2.0 §4(b) are made by `scripts/sync-upstream.mjs`
+and `scripts/openclaw-text.mjs`. The generator substitutes provider placeholders,
+removes conditional blocks and rule markers, and generates role briefs in
+`reference/degraded/` from upstream agent definitions. It adapts the main skill
+and reference pages to use OpenClaw tools, sessions, project hooks and installation
+commands. The files in `skills/impeccable/scripts/` preserve upstream content
+with CRLF line endings for the Windows launcher.
 
 The plugin runtime (`index.mjs`, `src/`, `scripts/`, `test/`) is original to
 this package and is also offered under Apache-2.0.

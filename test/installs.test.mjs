@@ -6,10 +6,12 @@ import { test } from "node:test";
 import { resolveConfig } from "../src/config.mjs";
 import { SKILL_DIR, createEngineProbe } from "../src/engine.mjs";
 import {
+  BUNDLED_INSTALL,
   createEngineSelector,
   createInstallResolver,
   describeSkew,
   discoverInstalls,
+  inspectInstalls,
   readSkillVersion,
   selectInstall,
 } from "../src/installs.mjs";
@@ -54,7 +56,9 @@ test("readSkillVersion reads Claude and Codex frontmatter styles", () => {
   fakeInstall(path.join(root, "b"), { version: "4.12.1", frontmatter: "codex" });
   assert.equal(readSkillVersion(path.join(root, "a", "SKILL.md")), "4.11.0");
   assert.equal(readSkillVersion(path.join(root, "b", "SKILL.md")), "4.12.1");
-  assert.equal(readSkillVersion(path.join(SKILL_DIR, "SKILL.md")), "4.11.1");
+  const upstream = JSON.parse(fs.readFileSync(new URL("../UPSTREAM.json", import.meta.url), "utf8"));
+  assert.equal(readSkillVersion(path.join(SKILL_DIR, "SKILL.md")), upstream.skillVersion);
+  assert.equal(BUNDLED_INSTALL.enginePin, upstream.engineVersion);
 });
 
 test("discoverInstalls follows OpenClaw skill precedence and ends with the plugin copy", () => {
@@ -119,7 +123,39 @@ test("engine selector falls back to the bundled launcher when the served copy's 
   assert.equal(r.selection.served.scope, "user");
 });
 
-test("plugin wiring: the gate and tools run the served user install's launcher", async () => {
+test("status reports the fallback actually used and probes each launcher once", async () => {
+  const { home, workspace } = sandbox();
+  fakeInstall(path.join(home, ".agents", "skills", "impeccable"), { name: "user" });
+  const installs = discoverInstalls({ workspaceDir: workspace, home, env: {} });
+  const seen = [];
+  const probe = async ({ install, force }) => {
+    seen.push([install.scope, force]);
+    return install === BUNDLED_INSTALL ? { ok: true, version: install.enginePin } : { ok: false };
+  };
+  const result = await inspectInstalls(installs, resolveConfig({}), probe);
+  assert.equal(result.served, installs[0].skillDir);
+  assert.equal(result.engineFrom, BUNDLED_INSTALL.skillDir);
+  assert.equal(result.engineVersion, BUNDLED_INSTALL.enginePin);
+  assert.equal(result.engineReady, true);
+  assert.match(result.reason, /unavailable/);
+  assert.deepEqual(seen, [["user", true], ["plugin", true]]);
+});
+
+test("bundled status never runs a personal or project launcher", async () => {
+  const { home, workspace } = sandbox();
+  fakeInstall(path.join(home, ".agents", "skills", "impeccable"), { name: "user" });
+  fakeInstall(path.join(workspace, "skills", "impeccable"), { name: "workspace" });
+  const installs = discoverInstalls({ workspaceDir: workspace, home, env: {} });
+  const config = resolveConfig({ install: "bundled", trustProjectInstalls: true });
+  const result = await inspectInstalls(installs, config, async ({ install }) => {
+    assert.equal(install, BUNDLED_INSTALL);
+    return { ok: false };
+  });
+  assert.equal(result.engineReady, false);
+  assert.deepEqual(result.installs.map((row) => row.probed), [false, false, true]);
+});
+
+test("plugin wiring: the gate and tools run the selected user install's launcher", async () => {
   const { home, workspace } = sandbox();
   const userSkill = fakeInstall(path.join(home, ".agents", "skills", "impeccable"), { name: "user" });
   const saved = { HOME: process.env.HOME, OPENCLAW_STATE_DIR: process.env.OPENCLAW_STATE_DIR };
@@ -144,7 +180,8 @@ test("plugin wiring: the gate and tools run the served user install's launcher",
 
     const ctxTool = reg.tools.find((t) => t.opts.name === "impeccable_context").factory({ workspaceDir: workspace });
     const res = await ctxTool.execute("c", {});
-    assert.match(res.content[0].text, /served from the user install/);
+    assert.match(res.content[0].text, /user install/);
+    assert.doesNotMatch(res.content[0].text, /is served from/);
     assert.match(res.content[0].text, /context from user/);
     assert.equal(res.details.servedFrom, "user");
     assert.equal(res.details.engineFrom, "user");
