@@ -26,11 +26,16 @@ finds the native engine or downloads it from
 the download against the SHA-256 digest shipped with this plugin. The tools and
 design checks never trigger that download.
 
-On Windows, version 4.13.12 starts the verified executable directly. It passes
+On Windows, the plugin starts the verified executable directly. It passes
 arguments as individual values and keeps unrelated Gateway settings out of the
 engine's environment. Use `openclaw impeccable context` if your client cannot
 call the context tool. A Windows `engineBin` override must be an absolute path
 to a trusted `.exe`.
+
+The context tool and CLI keep the project's design documents and setup findings.
+Use `impeccable_detect` if a change needs a manual check. Your OpenClaw permissions
+govern delegation and project changes. The plugin turns off the engine's
+telemetry and update checks. Get plugin updates through ClawHub.
 
 If you also use Impeccable outside OpenClaw, you can have the tools and design
 checks use the ClawHub launcher's engine consistently.
@@ -94,7 +99,7 @@ For a version pin, review any local edits first. To replace the existing package
 with this release while keeping its activation state, run the following.
 
 ```sh
-openclaw plugins install clawhub:@theangrypit/openclaw-impeccable@4.13.12 --force --no-enable
+openclaw plugins install clawhub:@theangrypit/openclaw-impeccable@4.13.13 --force --no-enable
 openclaw impeccable engine install --bundled
 openclaw impeccable status --json
 ```
@@ -116,7 +121,7 @@ These keys live under `plugins.entries.impeccable.config`.
 
 ## Source and development
 
-Plugin 4.13.12 tracks [Impeccable 4.13.11](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.11)
+Plugin 4.13.13 tracks [Impeccable 4.13.11](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.11)
 and [engine 0.1.46](https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.46).
 Upstream lists the skill as a GitHub pre-release and publishes it under both
 `latest` and `beta` on npm. [UPSTREAM.json](UPSTREAM.json) records the exact source

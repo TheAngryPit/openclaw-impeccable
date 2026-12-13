@@ -18,7 +18,10 @@ case "$1" in
       *'"Stop"'*) printf '{"decision":"block","reason":"fake deep pass: %s"}' "$IMPECCABLE_HOOK_HARNESS" ;;
       *) printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"fake finding (%s)"}}' "$IMPECCABLE_PROVIDER_ID" ;;
     esac ;;
-  context) echo "PRODUCT.md: loaded (target=$3)" ;;
+  context)
+    echo "PRODUCT.md: loaded (target=$3)"
+    printf '\\n---\\n\\nRESOLVED_CONTEXT: {"projectRoot":"."}\\n\\n---\\n\\nSUBAGENT_AUTHORIZATION: test notice\\n\\n---\\n\\nMANUAL_DETECTOR_REQUIRED: /tmp/capture\\n'
+    ;;
   detect) echo '[{"antipattern":"gradient-text","file":"x.css","line":1}]'; exit 2 ;;
   *) echo "unknown verb $1" >&2; exit 64 ;;
 esac
@@ -92,6 +95,8 @@ test("registered plugin: middleware, finalize, tools and CLI work end to end", a
   const ctx = await byName.impeccable_context.execute("c", { target: "src/page.tsx" });
   assert.match(ctx.content[0].text, new RegExp(`target=${workspace}/src/page.tsx`));
   assert.equal(ctx.details.available, true);
+  assert.match(ctx.content[0].text, /impeccable_detect/);
+  assert.doesNotMatch(ctx.content[0].text, /SUBAGENT_AUTHORIZATION|\/tmp\/capture/);
 
   const det = await byName.impeccable_detect.execute("d", { targets: ["."] });
   assert.equal(det.details.exitCode, 2);

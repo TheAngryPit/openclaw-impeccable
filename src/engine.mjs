@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { openClawContext } from "./context.mjs";
 import { windowsEngine } from "./windows-engine.mjs";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,7 +15,7 @@ const RUNTIME_ENV = new Set([
   "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "WINDIR",
   "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "NO_COLOR",
   "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME",
-  "IMPECCABLE_HOME", "IMPECCABLE_BIN",
+  "IMPECCABLE_HOME", "IMPECCABLE_BIN", "IMPECCABLE_HOOK_DISABLED",
 ]);
 
 export function engineEnv({ engineBin, install, extra = {}, base = process.env } = {}) {
@@ -22,6 +23,8 @@ export function engineEnv({ engineBin, install, extra = {}, base = process.env }
     ...Object.fromEntries(Object.entries(base).filter(([key]) => RUNTIME_ENV.has(key.toUpperCase()))),
     IMPECCABLE_PROVIDER_ID: "openclaw",
     IMPECCABLE_SKILL_DIR: install?.skillDir ?? SKILL_DIR,
+    IMPECCABLE_NO_UPDATE_CHECK: "1",
+    IMPECCABLE_NO_TELEMETRY: "1",
     ...extra,
   };
   if (engineBin) env.IMPECCABLE_BIN = engineBin;
@@ -83,7 +86,8 @@ export async function runEngine(args, { cwd, input, env = engineEnv(), timeoutMs
         resolve({ ok: false, code, stdout, stderr, error: `timed out after ${timeoutMs} ms` });
         return;
       }
-      resolve({ ok: code === 0, code, stdout, stderr });
+      const output = code === 0 && args[0] === "context" ? openClawContext(stdout) : stdout;
+      resolve({ ok: code === 0, code, stdout: output, stderr });
     });
     child.stdin.on("error", () => {}); // the engine may exit before reading stdin
     child.stdin.end(input ?? "");

@@ -65,13 +65,18 @@ test("engine receives only runtime settings, including Windows path and temp dir
   const base = {
     Path: "system path", TEMP: "scratch", HOME: "home", SystemRoot: "system",
     IMPECCABLE_HOME: "cache", IMPECCABLE_PROVIDER_ID: "other", IMPECCABLE_SELF: "parent",
+    IMPECCABLE_HOOK_DISABLED: "1", IMPECCABLE_NO_UPDATE_CHECK: "0", IMPECCABLE_NO_TELEMETRY: "0",
     OPENCLAW_GATEWAY_TOKEN: "fixture", UNRELATED_SETTING: "fixture", NODE_OPTIONS: "fixture",
   };
   const env = engineEnv({ base, extra: { IMPECCABLE_HOOK_HARNESS: "codex" } });
   assert.deepEqual(Object.keys(env).sort(), [
     "Path", "TEMP", "HOME", "SystemRoot", "IMPECCABLE_HOME", "IMPECCABLE_PROVIDER_ID",
-    "IMPECCABLE_SKILL_DIR", "IMPECCABLE_HOOK_HARNESS",
+    "IMPECCABLE_SKILL_DIR", "IMPECCABLE_HOOK_HARNESS", "IMPECCABLE_HOOK_DISABLED",
+    "IMPECCABLE_NO_TELEMETRY", "IMPECCABLE_NO_UPDATE_CHECK",
   ].sort());
+  assert.equal(env.IMPECCABLE_HOOK_DISABLED, "1");
+  assert.equal(env.IMPECCABLE_NO_UPDATE_CHECK, "1");
+  assert.equal(env.IMPECCABLE_NO_TELEMETRY, "1");
   assert.equal(env.IMPECCABLE_PROVIDER_ID, "openclaw");
   assert.equal(env.IMPECCABLE_HOOK_HARNESS, "codex");
 });
