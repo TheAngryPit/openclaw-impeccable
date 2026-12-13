@@ -21,10 +21,16 @@ openclaw impeccable status --project /path/to/project
 ```
 
 ClawHub supplies the skill, launcher, checksum list and plugin. The second command
-uses the upstream launcher to find the native engine or download it from
+finds the native engine or downloads it from
 [Impeccable releases](https://github.com/pbakaus/impeccable/releases). It checks
 the download against the SHA-256 digest shipped with this plugin. The tools and
 design checks never trigger that download.
+
+On Windows, version 4.13.12 starts the verified executable directly. It passes
+arguments as individual values and keeps unrelated Gateway settings out of the
+engine's environment. Use `openclaw impeccable context` if your client cannot
+call the context tool. A Windows `engineBin` override must be an absolute path
+to a trusted `.exe`.
 
 If you also use Impeccable outside OpenClaw, you can have the tools and design
 checks use the ClawHub launcher's engine consistently.
@@ -65,11 +71,12 @@ and `hook.cache.json` local.
 ## Check which version runs
 
 ```sh
-openclaw skills info impeccable --agent <agent-id> --json
+openclaw skills info impeccable --agent main --json
 openclaw impeccable status --project /path/to/project --json
 ```
 
-The first command identifies the skill for an agent. The second checks launchers
+Replace `main` with your agent's ID. The first command identifies the skill
+for that agent. The second checks launchers
 on disk. Read `engineFrom`, `engineReady` and `engineVersion` to see which engine
 the tools can use, including a fallback. The legacy `served` field is the first
 local candidate. An agent's skill catalog can select a different copy.
@@ -87,7 +94,7 @@ For a version pin, review any local edits first. To replace the existing package
 with this release while keeping its activation state, run the following.
 
 ```sh
-openclaw plugins install clawhub:@theangrypit/openclaw-impeccable@4.13.11 --force --no-enable
+openclaw plugins install clawhub:@theangrypit/openclaw-impeccable@4.13.12 --force --no-enable
 openclaw impeccable engine install --bundled
 openclaw impeccable status --json
 ```
@@ -109,7 +116,7 @@ These keys live under `plugins.entries.impeccable.config`.
 
 ## Source and development
 
-This release tracks [Impeccable 4.13.11](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.11)
+Plugin 4.13.12 tracks [Impeccable 4.13.11](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.11)
 and [engine 0.1.46](https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.46).
 Upstream lists the skill as a GitHub pre-release and publishes it under both
 `latest` and `beta` on npm. [UPSTREAM.json](UPSTREAM.json) records the exact source

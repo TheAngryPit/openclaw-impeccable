@@ -20,7 +20,7 @@ Core principles:
 
 ## Setup
 
-1. Call `impeccable_context` once per session. Pass `target` for a named source file or route. If the tool is absent, keep the working directory at the project and run `{baseDir}/scripts/impeccable context` with `--target <path>` when needed. On Windows without `sh`, use `{baseDir}/scripts/impeccable.cmd`. The fallback directory is `{baseDir}/scripts/` inside this skill. Read the relevant map sections. If the context call fails, follow **Launcher unavailable** below.
+1. Call `impeccable_context` once per session. Pass `target` for a named source file or route. If the tool is absent, keep the working directory at the project and run `openclaw impeccable context` with `--target <path>` when needed. On macOS or Linux with no OpenClaw CLI, the fallback is `{baseDir}/scripts/impeccable context`. The fallback directory is `{baseDir}/scripts/` inside this skill. Read the relevant map sections. If the context call fails, follow **Launcher unavailable** below.
 2. Load the request's playbook: its Commands-table reference for an explicit/implied sub-command (ask once if two fit), or `reference/new-work.md` for a new surface, replacement visual world, or build from an approved comp. Load split parts together: `reference/new-work-world.md` for a new or replacement world, `reference/new-work-comp.md` for an approved comp or comp-led build path, and `reference/critique-rubric.md` for an inline or native critique (a delegated Assessment A gets the rubric path instead). Inspect the target files first.
 3. Read `reference/craft-floor.md` immediately before any UI edit, including small refinements; skip it for planning-only work.
 

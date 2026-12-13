@@ -4,8 +4,8 @@ export const rolePreamble =
 
 const context =
   "1. Call `impeccable_context` once per session. Pass `target` for a named source file or route. " +
-  "If the tool is absent, keep the working directory at the project and run `{baseDir}/scripts/impeccable context` with `--target <path>` when needed. " +
-  "On Windows without `sh`, use `{baseDir}/scripts/impeccable.cmd`. The fallback directory is `{baseDir}/scripts/` inside this skill. " +
+  "If the tool is absent, keep the working directory at the project and run `openclaw impeccable context` with `--target <path>` when needed. " +
+  "On macOS or Linux with no OpenClaw CLI, the fallback is `{baseDir}/scripts/impeccable context`. The fallback directory is `{baseDir}/scripts/` inside this skill. " +
   "Read the relevant map sections. If the context call fails, follow **Launcher unavailable** below.";
 
 const nativeTools = [

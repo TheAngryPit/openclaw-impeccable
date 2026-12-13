@@ -15,7 +15,8 @@ test("the packaged skill starts with native context and keeps the project as cwd
   assert.match(setup, /1\. .*`impeccable_context`/);
   assert.match(setup, /`target`/);
   assert.match(setup, /`\{baseDir\}\/scripts\/impeccable context`/);
-  assert.match(setup, /impeccable\.cmd/);
+  assert.match(setup, /openclaw impeccable context/);
+  assert.doesNotMatch(setup, /impeccable\.cmd/);
   assert.match(setup, /`\{baseDir\}\/scripts\/`/);
   assert.doesNotMatch(skill, /<skill-base-dir>/);
   assert.match(skill, /impeccable_detect/);

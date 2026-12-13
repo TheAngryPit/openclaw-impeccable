@@ -61,6 +61,21 @@ test("engineEnv pins provider id, drops probe flag, applies engineBin", () => {
   assert.equal(env.PATH, "/bin");
 });
 
+test("engine receives only runtime settings, including Windows path and temp directories", () => {
+  const base = {
+    Path: "system path", TEMP: "scratch", HOME: "home", SystemRoot: "system",
+    IMPECCABLE_HOME: "cache", IMPECCABLE_PROVIDER_ID: "other", IMPECCABLE_SELF: "parent",
+    OPENCLAW_GATEWAY_TOKEN: "fixture", UNRELATED_SETTING: "fixture", NODE_OPTIONS: "fixture",
+  };
+  const env = engineEnv({ base, extra: { IMPECCABLE_HOOK_HARNESS: "codex" } });
+  assert.deepEqual(Object.keys(env).sort(), [
+    "Path", "TEMP", "HOME", "SystemRoot", "IMPECCABLE_HOME", "IMPECCABLE_PROVIDER_ID",
+    "IMPECCABLE_SKILL_DIR", "IMPECCABLE_HOOK_HARNESS",
+  ].sort());
+  assert.equal(env.IMPECCABLE_PROVIDER_ID, "openclaw");
+  assert.equal(env.IMPECCABLE_HOOK_HARNESS, "codex");
+});
+
 test("resolveConfig fills defaults and keeps operator values", () => {
   const c = resolveConfig({});
   assert.deepEqual({ ...c.gate }, { perEdit: true, onFinish: true, maxRevisions: 1 });

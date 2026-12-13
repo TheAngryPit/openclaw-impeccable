@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { windowsEngine } from "./windows-engine.mjs";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SKILL_DIR = path.join(packageRoot, "skills", "impeccable");
@@ -9,35 +10,43 @@ export const launcherIn = (skillDir) => path.join(skillDir, "scripts", IS_WINDOW
 export const LAUNCHER = launcherIn(SKILL_DIR);
 const MAX_OUTPUT_BYTES = 1024 * 1024;
 const NEGATIVE_PROBE_TTL_MS = 60_000;
+const RUNTIME_ENV = new Set([
+  "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "WINDIR",
+  "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "NO_COLOR",
+  "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME",
+  "IMPECCABLE_HOME", "IMPECCABLE_BIN",
+]);
 
 export function engineEnv({ engineBin, install, extra = {}, base = process.env } = {}) {
   const env = {
-    ...base,
+    ...Object.fromEntries(Object.entries(base).filter(([key]) => RUNTIME_ENV.has(key.toUpperCase()))),
     IMPECCABLE_PROVIDER_ID: "openclaw",
     IMPECCABLE_SKILL_DIR: install?.skillDir ?? SKILL_DIR,
     ...extra,
   };
-  delete env.IMPECCABLE_LAUNCHER_PROBE;
-  delete env.IMPECCABLE_SELF; // the launcher exports its own path
   if (engineBin) env.IMPECCABLE_BIN = engineBin;
   return env;
 }
 
-export function runEngine(args, { cwd, input, env, timeoutMs = 30_000, launcher = LAUNCHER } = {}) {
+export async function runEngine(args, { cwd, input, env = engineEnv(), timeoutMs = 30_000, launcher = LAUNCHER, allowDownload = false } = {}) {
+  let command = "/bin/sh";
+  if (IS_WINDOWS) {
+    try {
+      command = await windowsEngine({ scripts: path.dirname(launcher), env, allowDownload });
+    } catch (error) {
+      return { ok: false, code: 127, stdout: "", stderr: "", error: error.message };
+    }
+  }
   return new Promise((resolve) => {
-    const command = IS_WINDOWS ? process.env.ComSpec || "cmd.exe" : "sh";
-    const argv = IS_WINDOWS
-      ? // `cmd /s /c` strips exactly one outer pair of quotes, so wrap the whole line.
-        ["/d", "/s", "/c", `"${[launcher, ...args].map(quoteCmdArg).join(" ")}"`]
-      : [launcher, ...args];
+    const argv = IS_WINDOWS ? args : [launcher, ...args];
     let child;
     try {
       child = spawn(command, argv, {
         cwd,
-        env,
+        env: allowDownload || IS_WINDOWS ? env : { ...env, IMPECCABLE_LAUNCHER_PROBE: "1" },
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
-        windowsVerbatimArguments: IS_WINDOWS,
+        shell: false,
       });
     } catch (error) {
       resolve({ ok: false, code: null, stdout: "", stderr: "", error: String(error?.message ?? error) });
@@ -79,10 +88,6 @@ export function runEngine(args, { cwd, input, env, timeoutMs = 30_000, launcher 
     child.stdin.on("error", () => {}); // the engine may exit before reading stdin
     child.stdin.end(input ?? "");
   });
-}
-
-function quoteCmdArg(arg) {
-  return /[\s"&|<>^]/.test(arg) ? `"${String(arg).replace(/"/g, '""')}"` : arg;
 }
 
 export function createEngineProbe({ engineBin, run = runEngine, now = Date.now } = {}) {

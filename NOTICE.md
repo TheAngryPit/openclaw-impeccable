@@ -18,10 +18,11 @@ with CRLF line endings for the Windows launcher.
 The plugin runtime (`index.mjs`, `src/`, `scripts/`, `test/`) is original to
 this package and is also offered under Apache-2.0.
 
-The Impeccable engine binary is not part of this package. The upstream launcher
-downloads it from Impeccable's GitHub releases and verifies it against
-`skills/impeccable/scripts/engine-checksums.txt` when an operator runs
-`openclaw impeccable engine install`.
+The Impeccable engine binary is distributed separately. When an operator runs
+`openclaw impeccable engine install`, the upstream launcher on macOS and Linux
+or the plugin's native Windows resolver downloads any missing engine from
+Impeccable's GitHub releases and checks the download against
+`skills/impeccable/scripts/engine-checksums.txt`.
 
 ## Third-party content carried from upstream
 

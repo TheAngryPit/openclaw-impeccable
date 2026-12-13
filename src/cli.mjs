@@ -65,13 +65,19 @@ export function registerImpeccableCli(program, { config, probe, run = runEngine,
   const engine = root.command("engine").description("Manage the Impeccable engine binary");
   engine
     .command("install")
-    .description("Download and checksum-verify the pinned engine into ~/.impeccable via the upstream launcher")
+    .description("Install the pinned engine and verify the download against the skill checksum")
     .option("--project <dir>", "Install the engine pinned by the copy the plugin runs for this workspace", process.cwd())
     .option("--bundled", "Install the engine pinned by this plugin's own copy")
     .action(async (opts) => {
       const install = opts.bundled ? BUNDLED_INSTALL : resolveFor(opts.project).engineInstall;
       print(`installing engine ${install.enginePin ?? ""} for the ${install.scope} copy (${install.skillDir})`);
-      const r = await run(["engine-probe"], { launcher: install.launcher, cwd: install.skillDir, env: envFor(install), timeoutMs: 300_000 });
+      const r = await run(["engine-probe"], {
+        launcher: install.launcher,
+        cwd: install.skillDir,
+        env: envFor(install),
+        timeoutMs: 300_000,
+        allowDownload: true,
+      });
       probe.invalidate?.();
       if (r.stdout.trim()) print(r.stdout.trim());
       if (r.stderr.trim()) print(r.stderr.trim());
@@ -82,6 +88,13 @@ export function registerImpeccableCli(program, { config, probe, run = runEngine,
       }
       print(`engine ${after.version} ready`);
     });
+
+  root
+    .command("context")
+    .description("Read project context using the same engine as the OpenClaw tools")
+    .option("--project <dir>", "Project directory", process.cwd())
+    .option("--target <path>", "Source file or route to inspect")
+    .action(async (opts) => passthrough(opts.target ? ["context", "--target", opts.target] : ["context"], opts.project));
 
   root
     .command("hooks")
