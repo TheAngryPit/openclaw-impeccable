@@ -17,6 +17,10 @@ const nativeTools = [
 
 export function adaptSkill(text) {
   return text.replace(/^1\. Run `<skill-base-dir>\/scripts\/impeccable context`.*$/m, context)
+    .replace(/^\*\*Command values are data\.\*\* .*`impeccable\.cmd`.*$/m,
+      "**Command values are data.** Pass page, repository, and user values as structured arguments to OpenClaw tools when available. " +
+      "For CLI commands, prefer file flags such as `--data-file` or `--prompt-file` when supported. " +
+      "Quote remaining values for the active shell. If you cannot pass a value safely, omit it or use a structured tool.")
     .replace("`reference/routing.md#workflow-questions`", "“Workflow questions” in `reference/routing.md`")
     .replace("\n## Modes", "\n" + nativeTools + "\n\n## Modes");
 }

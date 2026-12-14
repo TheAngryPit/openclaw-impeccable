@@ -95,8 +95,8 @@ leaves skill discovery and other applications' installations alone.
 
 Preview the installed package's update with `openclaw plugins update impeccable --dry-run`.
 For an unpinned ClawHub installation, run `openclaw plugins update impeccable`.
-For a version pin, review any local edits first. To replace the existing package
-with this release while keeping its activation state, run the following.
+For a version pin, review any local edits first. This example installs the published
+4.13.13 package while keeping its activation state.
 
 ```sh
 openclaw plugins install clawhub:@theangrypit/openclaw-impeccable@4.13.13 --force --no-enable
@@ -121,16 +121,20 @@ These keys live under `plugins.entries.impeccable.config`.
 
 ## Source and development
 
-Plugin 4.13.13 tracks [Impeccable 4.13.11](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.11)
-and [engine 0.1.46](https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.46).
+Plugin 4.13.15 tracks [Impeccable 4.13.15](https://github.com/pbakaus/impeccable/releases/tag/skill-v4.13.15)
+and [engine 0.1.50](https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.50).
 Upstream lists the skill as a GitHub pre-release and publishes it under both
 `latest` and `beta` on npm. [UPSTREAM.json](UPSTREAM.json) records the exact source
 commit. Plugin patch numbers can differ from the upstream skill.
 
 From a source checkout, use a clean, pinned upstream checkout to regenerate the
 skill. The generator replaces `skills/impeccable` and writes `UPSTREAM.json`.
-It adapts the 44 reference pages and five role briefs for OpenClaw, preserving
-the upstream launchers and engine checksums.
+It adapts the 44 reference pages and five role briefs for OpenClaw and preserves
+the upstream launchers. When the source tag lacks checksums for its pinned
+engine, the generator can fill them from the exact version in
+`scripts/verified-engine-releases.json`. The current entries were checked
+against the published binaries, their release sidecars and the GitHub asset
+digests. The generator rejects a conflicting digest before replacing the skill.
 
 ```sh
 node scripts/sync-upstream.mjs /path/to/impeccable

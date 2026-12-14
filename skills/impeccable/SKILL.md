@@ -5,7 +5,7 @@ argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layo
 user-invocable: true
 license: Apache 2.0
 homepage: https://impeccable.style
-version: 4.13.11
+version: 4.13.15
 ---
 
 
@@ -14,7 +14,7 @@ This skill gives you the tools and permission to make design that earns the name
 Core principles:
 - Finish the job. No hedging, no shortcuts: the deliverable is complete, except assets the user must provide.
 - Scale ambition to the surface's mode (see Modes). Persuade and Experience get full commitment: bold, distinct work with a point of view. On Operate and Read, ambition shows as precision and restraint, and patterns the visitor already knows earn their place.
-- Verify by looking at the rendered result at the sizes it ships at (web: `{baseDir}/scripts/impeccable shot <page>`), and batch the checks: fix what one look shows before looking again.
+- Verify rendered pages at shipped sizes: use MCP `browser_*` (`align`/`view`/`styles`/`console`/`network`) when present, else `{baseDir}/scripts/impeccable shot <page>`; batch fixes.
 - **The brief wins.** Honor pinned aesthetics, eras, materials, fonts, and palettes even when they conflict with a saturated-pattern warning. Redirecting a clear brief toward your taste is failure.
 - **Refinement preserves; redesign replaces.** Refinement keeps the incumbent identity, behavior, copy, and everything outside scope. Ask before replacing factual copy or adding claims. Redesign keeps product truth, content, function, native affordances, and constraints, but treats the old look as evidence and anti-reference; choose a replacement world in new-work and replace DESIGN.md. Never split the difference into polish on the discarded look. Missing DESIGN.md alone does not make a project greenfield.
 
@@ -23,6 +23,8 @@ Core principles:
 1. Call `impeccable_context` once per session. Pass `target` for a named source file or route. If the tool is absent, keep the working directory at the project and run `openclaw impeccable context` with `--target <path>` when needed. On macOS or Linux with no OpenClaw CLI, the fallback is `{baseDir}/scripts/impeccable context`. The fallback directory is `{baseDir}/scripts/` inside this skill. Read the relevant map sections. If the context call fails, follow **Launcher unavailable** below.
 2. Load the request's playbook: its Commands-table reference for an explicit/implied sub-command (ask once if two fit), or `reference/new-work.md` for a new surface, replacement visual world, or build from an approved comp. Load split parts together: `reference/new-work-world.md` for a new or replacement world, `reference/new-work-comp.md` for an approved comp or comp-led build path, and `reference/critique-rubric.md` for an inline or native critique (a delegated Assessment A gets the rubric path instead). Inspect the target files first.
 3. Read `reference/craft-floor.md` immediately before any UI edit, including small refinements; skip it for planning-only work.
+
+**Command values are data.** Pass page, repository, and user values as structured arguments to OpenClaw tools when available. For CLI commands, prefer file flags such as `--data-file` or `--prompt-file` when supported. Quote remaining values for the active shell. If you cannot pass a value safely, omit it or use a structured tool.
 
 **Launcher unavailable:** On the first refusal or failure, do not retry; send a separate message before the next tool call: "Context loading did not run; I'll read the existing project context directly." Read existing PRODUCT.md and DESIGN.md directly, follow steps 2 and 3 (reading `reference/craft-floor.md` before any UI edit), and continue with permitted tools.
 

@@ -9,6 +9,12 @@ import { adaptReference, adaptSkill, rolePreamble } from "./openclaw-text.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, "..");
 const outDir = path.join(packageRoot, "skills", "impeccable");
+const verifiedEngineReleases = JSON.parse(fs.readFileSync(path.join(here, "verified-engine-releases.json"), "utf8"));
+const sha256Pattern = /^[0-9a-f]{64}$/;
+const requiredEngineAssets = [
+  "impeccable-darwin-arm64", "impeccable-darwin-x64", "impeccable-linux-arm64",
+  "impeccable-linux-x64", "impeccable-windows-x64.exe",
+];
 
 export const OPENCLAW = {
   providerTags: ["openclaw"],
@@ -162,10 +168,46 @@ export function assertNoUpstreamMarkup(target) {
   if (problems.length) throw new Error(`generated skill is not clean:\n${problems.join("\n")}`);
 }
 
+export function resolveEngineChecksums(manifest, version) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Invalid Impeccable engine version: ${version}`);
+  const hashes = new Map();
+  for (const line of manifest.split(/\r?\n/)) {
+    const [rowVersion, asset, digest, ...extra] = line.trim().split(/\s+/);
+    if (rowVersion !== version) continue;
+    if (!asset || !sha256Pattern.test(digest ?? "") || extra.length || hashes.has(asset)) {
+      throw new Error(`Invalid or duplicated checksum for Impeccable engine ${version}: ${line}`);
+    }
+    hashes.set(asset, digest);
+  }
+
+  const verified = verifiedEngineReleases[version];
+  const extraRows = [];
+  for (const [asset, digest] of Object.entries(verified?.assets ?? {})) {
+    if (!sha256Pattern.test(digest)) throw new Error(`Invalid verified checksum for Impeccable engine ${version}: ${asset}`);
+    const upstreamDigest = hashes.get(asset);
+    if (upstreamDigest && upstreamDigest !== digest) {
+      throw new Error(`Conflicting checksum for Impeccable engine ${version}: ${asset}`);
+    }
+    if (!upstreamDigest) extraRows.push(`${version} ${asset} ${digest}`);
+    hashes.set(asset, digest);
+  }
+  for (const asset of requiredEngineAssets) {
+    if (!hashes.has(asset)) throw new Error(`Missing checksum for Impeccable engine ${version}: ${asset}`);
+  }
+
+  return {
+    content: extraRows.length ? `${manifest.trimEnd()}\n${extraRows.join("\n")}\n` : manifest,
+    release: verified?.release,
+  };
+}
+
 export function build(upstreamRoot, target = outDir) {
   const skillSrc = path.join(upstreamRoot, "skill");
   const srcMd = path.join(skillSrc, "SKILL.src.md");
   if (!fs.existsSync(srcMd)) throw new Error(`not an Impeccable checkout (missing ${srcMd})`);
+  const scriptsDir = path.join(skillSrc, "scripts");
+  const engineVersion = fs.readFileSync(path.join(scriptsDir, "VERSION"), "utf8").trim();
+  const checksums = resolveEngineChecksums(fs.readFileSync(path.join(scriptsDir, "engine-checksums.txt"), "utf8"), engineVersion);
 
   fs.rmSync(target, { recursive: true, force: true });
   const { frontmatter, body } = parseFrontmatter(fs.readFileSync(srcMd, "utf8"));
@@ -205,11 +247,10 @@ export function build(upstreamRoot, target = outDir) {
   }
 
   let scripts = 0;
-  const scriptsDir = path.join(skillSrc, "scripts");
   for (const full of walkFiles(scriptsDir)) {
     const rel = path.relative(scriptsDir, full).split(path.sep).join("/");
     if (rel.startsWith("bin/") || PER_PROJECT_SCRIPT_ARTIFACTS.has(path.basename(rel))) continue;
-    let content = fs.readFileSync(full);
+    let content = rel === "engine-checksums.txt" ? checksums.content : fs.readFileSync(full);
     if (rel.endsWith(".cmd")) content = Buffer.from(content.toString("utf8").replace(/\r?\n/g, "\r\n"));
     writeFile(path.join(target, "scripts", rel), content, fs.statSync(full).mode & 0o777);
     scripts++;
@@ -220,12 +261,12 @@ export function build(upstreamRoot, target = outDir) {
   try {
     commit = execFileSync("git", ["-C", upstreamRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   } catch {}
-  const engineVersion = fs.readFileSync(path.join(scriptsDir, "VERSION"), "utf8").trim();
   const upstream = {
     repository: "https://github.com/pbakaus/impeccable",
     commit,
     skillVersion: packageJson.version,
     engineVersion,
+    ...(checksums.release && { verifiedEngineRelease: checksums.release }),
     license: "Apache-2.0",
     generatedBy: "scripts/sync-upstream.mjs",
   };

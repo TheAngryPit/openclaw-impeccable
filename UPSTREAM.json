@@ -1,8 +1,9 @@
 {
   "repository": "https://github.com/pbakaus/impeccable",
-  "commit": "d1820ca390ed5b71e9368bedfff946e2848848dd",
-  "skillVersion": "4.13.11",
-  "engineVersion": "0.1.46",
+  "commit": "245075cc2da8bef667e9a20c07d674f7b196ed6f",
+  "skillVersion": "4.13.15",
+  "engineVersion": "0.1.50",
+  "verifiedEngineRelease": "https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.50",
   "license": "Apache-2.0",
   "generatedBy": "scripts/sync-upstream.mjs"
 }
