@@ -3,12 +3,44 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { SKILL_DIR } from "../src/engine.mjs";
-import { assertNoUpstreamMarkup, parseFrontmatter } from "../scripts/sync-upstream.mjs";
+import { adaptSkill } from "../scripts/openclaw-text.mjs";
+import { assertNoUpstreamMarkup, parseFrontmatter, resolveEngineChecksums } from "../scripts/sync-upstream.mjs";
 
 const read = (file) => fs.readFileSync(path.join(SKILL_DIR, file), "utf8");
 const skill = read("SKILL.md");
 const references = fs.readdirSync(path.join(SKILL_DIR, "reference"), { recursive: true })
   .filter((name) => name.endsWith(".md"));
+
+test("the generator supplements the release checksums for the exact engine pin", () => {
+  const staleManifest = `# Upstream checksums\n0.1.42 impeccable-darwin-arm64 ${"a".repeat(64)}\n`;
+  const resolved = resolveEngineChecksums(staleManifest, "0.1.50");
+  assert.ok(resolved.content.startsWith(staleManifest));
+  assert.equal(resolved.content.match(/^0\.1\.50 /gm).length, 5);
+  assert.match(resolved.release, /\/engine-v0\.1\.50$/);
+  assert.deepEqual(resolveEngineChecksums(resolved.content, "0.1.50"), resolved);
+  assert.throws(() => resolveEngineChecksums(staleManifest, "0.1.51"), /Missing checksum.*0\.1\.51/);
+});
+
+test("the generator rejects a checksum that disagrees with the verified release", () => {
+  const conflicting = `0.1.50 impeccable-darwin-arm64 ${"a".repeat(64)}\n`;
+  assert.throws(() => resolveEngineChecksums(conflicting, "0.1.50"), /Conflicting checksum.*0\.1\.50.*darwin-arm64/);
+});
+
+test("the skill generator adapts upstream batch-launcher quoting to OpenClaw tools", () => {
+  const source = [
+    "## Setup",
+    "",
+    "**Command values are data.** Quote page, repository, and user text. For `impeccable.cmd`, use `--data-file` or `--prompt-file` when available.",
+    "",
+    "**Launcher unavailable:** Read the project files directly.",
+  ].join("\n");
+  const output = adaptSkill(source);
+  assert.doesNotMatch(output, /impeccable\.cmd/);
+  assert.match(output, /structured arguments to OpenClaw tools/);
+  assert.match(output, /`--data-file` or `--prompt-file`/);
+  assert.match(output, /active shell/);
+  assert.match(output, /Launcher unavailable/);
+});
 
 test("the packaged skill starts with native context and keeps the project as cwd", () => {
   const setup = skill.split("## Setup")[1].split("\n## ")[0];

@@ -1,6 +1,6 @@
 {
   "name": "@theangrypit/openclaw-impeccable",
-  "version": "4.13.13",
+  "version": "4.13.15",
   "description": "Review and polish interfaces in OpenClaw with Impeccable. Load design context, scan UI files and check edits before the agent replies. Unofficial community plugin.",
   "license": "Apache-2.0",
   "author": "Vitor Cepeda Lopes (TheAngryPit)",

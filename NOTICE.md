@@ -12,8 +12,9 @@ and `scripts/openclaw-text.mjs`. The generator substitutes provider placeholders
 removes conditional blocks and rule markers, and generates role briefs in
 `reference/degraded/` from upstream agent definitions. It adapts the main skill
 and reference pages to use OpenClaw tools, sessions, project hooks and installation
-commands. The files in `skills/impeccable/scripts/` preserve upstream content
-with CRLF line endings for the Windows launcher.
+commands. The files in `skills/impeccable/scripts/` preserve upstream content,
+use CRLF line endings for the Windows launcher, and supplement the engine
+checksum manifest with verified release digests when the pinned version needs them.
 
 The plugin runtime (`index.mjs`, `src/`, `scripts/`, `test/`) is original to
 this package and is also offered under Apache-2.0.

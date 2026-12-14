@@ -1,0 +1,14 @@
+{
+  "0.1.50": {
+    "release": "https://github.com/pbakaus/impeccable/releases/tag/engine-v0.1.50",
+    "verifiedOn": "2026-12-14",
+    "verification": "Matched each downloaded binary SHA-256 to its release .sha256 sidecar and the GitHub release asset digest.",
+    "assets": {
+      "impeccable-darwin-arm64": "ff2f19ef479ea326f5f1069c36b43ec78fed6ac4bdebfc864c177526ebb5fe65",
+      "impeccable-darwin-x64": "9e8f3a8dc9608a98442f76e0681563785d9d78e08e3bc8daffe0fc754d705ad1",
+      "impeccable-linux-arm64": "f61baa3b376131e74e54087b76de8e301eccafc251709530a8e944da6d2d756e",
+      "impeccable-linux-x64": "1c77be447aaf648e6faf693fe2a58fb75c0d504015fa51059fa67180815bfa35",
+      "impeccable-windows-x64.exe": "498a062ba762c104f3aebea93e167ad62fd1b35566c4a668177efa8901b5aa1e"
+    }
+  }
+}
